@@ -1,0 +1,26 @@
+spring:
+  application:
+    name: chat-service
+
+hazelcast:
+  cluster-name: ${HAZELCAST_CLUSTER_NAME:dialog-cluster}
+  network:
+    addresses: ${HAZELCAST_NETWORK_ADDRESSES:localhost:5701}
+  connection-timeout: 5000
+  connection-retries: 3
+  map-name: messages
+
+storage:
+  type: hazelcast
+  name: hazelcast-in-memory
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:mySuperSecretKeyThatIsAtLeast32CharactersLong!}
+    expiration: 86400000 # 24 часа
+
+server:
+  port: 8081
+
+logging:
+  org.springframework.security: INFO

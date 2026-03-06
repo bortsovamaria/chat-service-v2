@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+
+  hazelcast:
+    image: hazelcast/hazelcast:5.3
+    container_name: hazelcast-dialog
+    ports:
+      - "5701:5701"
+      - "8099:8080"
+    environment:
+      - HAZELCAST_MANAGEMENT_CENTER_ENABLED=true
+    networks:
+      - dialog-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5701/hazelcast/health/ready"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  hazelcast-mc:
+    image: hazelcast/management-center:5.3
+    container_name: hazelcast-mc-dialog
+    ports:
+      - "8082:8080"
+    environment:
+      - MC_CLUSTER_ADDRESS=hazelcast:5701
+    depends_on:
+      - hazelcast
+    networks:
+      - dialog-network
+
+  dialog-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: dialog-app
+    ports:
+      - "8080:8080"
+    environment:
+      - HAZELCAST_CLUSTER_NAME=dialog-cluster
+      - HAZELCAST_NETWORK_ADDRESSES=hazelcast:5701
+      - STORAGE_TYPE=${STORAGE_TYPE:-hazelcast}
+      - LOGGING_LEVEL_COM_EXAMPLE_DIALOG=DEBUG
+    depends_on:
+      hazelcast:
+        condition: service_healthy
+    networks:
+      - dialog-network
+    volumes:
+      - ./logs:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+networks:
+  dialog-network:
+    driver: bridge
